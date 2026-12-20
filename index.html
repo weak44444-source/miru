@@ -29,12 +29,40 @@ h1{font-size:30px;line-height:1.3;font-weight:700;padding:36px 20px 20px}
 .row img{width:132px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block;background:var(--panel)}
 .row b{display:block;font-size:15px;line-height:1.5;font-weight:600}
 .row small{display:block;color:var(--sub);font-size:13px;margin-top:4px}
-.row small i{font-style:normal;color:#ff9547}
+.row small i{font-style:normal;white-space:nowrap;color:#ff9547}
 .back{min-height:48px;padding:0 20px;color:var(--sub);font-size:15px}
-.stage{position:sticky;top:0;z-index:1;background:#000;aspect-ratio:16/9}
+.dock{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid #34373c}
+.stage{background:#000;aspect-ratio:16/9}
 .stage iframe{width:100%;height:100%;border:0;display:block}
 .end{height:100%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:20px;background:var(--panel)}
 .end p{font-size:20px;font-weight:700}
+.pen{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.pen output{min-width:46px;text-align:center;color:#ff9547;font-weight:700;font-variant-numeric:tabular-nums}
+.pen input{flex:1;min-width:0;height:44px;padding:0 12px;font:inherit;font-size:16px;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.pen input::placeholder{color:#a3a6a3}
+.pen button{height:44px;padding:0 14px;border-radius:8px;background:var(--signal);color:#141616;font-weight:700;font-size:15px;white-space:nowrap}
+.tabs{display:flex;gap:24px;margin-top:20px;border-bottom:1px solid #34373c}
+.tabs button{min-height:46px;padding:0;color:var(--sub);font-size:15px;border-bottom:1px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--text);font-weight:700;border-color:var(--signal)}
+.memo{display:grid;grid-template-columns:58px 1fr 44px;align-items:start;border-bottom:1px solid #34373c;padding:6px 0}
+.memo .t{min-height:44px;text-align:left;color:#ff9547;font-weight:700;font-variant-numeric:tabular-nums}
+.memo textarea{margin:0;min-height:44px;padding:9px 8px;background:none;border-color:transparent;resize:none;field-sizing:content}
+.memo textarea:focus{background:var(--panel);border-color:var(--line)}
+.memo .x{min-height:44px;color:var(--sub);font-size:13px}
+.empty{color:var(--sub);font-size:14px;padding:20px 0}
+.desc{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;padding-top:18px}
+.desc button{padding:0}
+.desc button,.later a{color:#ff9547;text-decoration:underline;text-underline-offset:3px;text-align:left;overflow-wrap:anywhere}
+.ask{position:fixed;inset:auto 0 0;z-index:3;max-width:640px;margin:auto;padding:20px 20px calc(20px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+.ask p{overflow-wrap:anywhere;font-size:14px;color:var(--sub);margin-bottom:14px}
+.ask div{display:flex;flex-wrap:wrap;gap:8px}
+.ask .go{background:var(--signal);border-color:var(--signal);color:#141616;font-weight:700}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.picks button{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;text-align:left}
+.later{padding:32px 20px 0}
+.later div{display:flex;align-items:center;gap:12px;border-bottom:1px solid #34373c}
+.later a{flex:1;min-width:0;padding:12px 0;font-size:14px}
+.later button{min-width:44px;min-height:44px;color:var(--sub);font-size:13px}
 .body{padding:20px}
 h2,.row b{text-wrap:balance;word-break:auto-phrase}
 h2{font-size:19px;line-height:1.5}
@@ -53,63 +81,138 @@ textarea::placeholder{color:#8f928f}
 </style>
 </head>
 <body>
-<main id="list"><h1>見る</h1><div id="rows"></div></main>
+<main id="list"><h1>見る</h1><div id="rows"></div><section class="later" id="later" hidden><h2>あとで開く</h2><div id="links" style="display:block;border:0"></div></section></main>
 <main id="view" hidden>
   <button class="back" id="back">← 一覧へ</button>
-  <div class="stage" id="stage"></div>
+  <div class="dock">
+    <div class="stage" id="stage"></div>
+    <form class="pen" id="pen"><output id="at">0:00</output><input id="memo" aria-label="この場面のメモ" placeholder="この場面にメモ" autocomplete="off" enterkeyhint="done"><button id="keep">印だけ</button></form>
+  </div>
   <div class="body">
     <h2 id="title"></h2><p class="by" id="by"></p>
-    <label>どこで手が止まった？<span class="hint">場面を1つだけ</span><textarea data-k="a" placeholder="例：ロゴの文字が傾いた所"></textarea></label>
-    <label>そこで何が起きてた？<span class="hint">見えた物だけ。感想はいらない</span><textarea data-k="b" placeholder="例：1文字だけ角度が違った"></textarea></label>
-    <label>自分なら何に使う？<span class="hint">思いつかなければ空でいい</span><textarea data-k="c" placeholder="例：サムネの強調で使う"></textarea></label>
-    <button class="main" id="copy" disabled>答えをコピー</button>
-    <p class="note" id="note" role="status">答えはこのスマホの中だけに残ります</p>
+    <div class="tabs" role="tablist"><button role="tab" data-tab="memos">メモ</button><button role="tab" data-tab="desc">概要欄</button><button role="tab" data-tab="three">3つの問い</button></div>
+    <section id="memos"></section>
+    <section id="desc" class="desc" hidden></section>
+    <section id="three" hidden>
+      <label>どの場面の話をする？<span class="hint" id="pickhint"></span><span class="picks" id="picks"></span><textarea data-k="a"></textarea></label>
+      <label>何を見てそう思った？<span class="hint">見えた物・聞こえた物だけでいい</span><textarea data-k="b"></textarea></label>
+      <label>自分なら何に使う？<span class="hint">思いつかなければ空でいい</span><textarea data-k="c"></textarea></label>
+    </section>
+    <button class="main" id="copy" disabled>メモと答えをコピー</button>
+    <p class="note" id="note" role="status"></p>
   </div>
 </main>
+<div class="ask" id="ask" role="dialog" aria-label="リンクの開き方" hidden><p id="askurl"></p><div><button class="line go" id="asklater">あとで開く</button><button class="line" id="asknow">今開く</button><button class="line" id="askno">やめる</button></div></div>
 <script>
 const $=i=>document.getElementById(i),KEY='miru-v1';
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}};
 let store=load(),videos=[],now=null,player=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch{$('note').textContent='このスマホに保存できませんでした。先にコピーしてください'}};
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const rec=id=>store[id]??={};
+const clock=t=>{t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const HOME='答えはこのスマホの中だけに残ります';
+const say=(t=HOME,undo)=>{$('note').replaceChildren(t);if(undo)$('note').append('　',el('button',{className:'line',onclick:undo},'元に戻す'))};
+
+/* 一覧 */
 function list(){
   $('rows').replaceChildren(...videos.map(v=>{
-    const s=el('small',{},`${v.by}　${v.len}`),r=store[v.id]||{};
-    if(r.a||r.b||r.c)s.append('　',el('i',{},'答えた'));
+    const s=el('small',{},`${v.by}　${v.len}`),r=store[v.id]||{},n=(r.m||[]).length;
+    const mark=r.a||r.b||r.c?'答えた':n?`メモ${n}件`:'';
+    if(mark)s.append('　',el('i',{},mark));
     return el('button',{className:'row',onclick:()=>{location.hash=v.id}},
       el('img',{src:`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`,alt:''}),el('span',{},el('b',{},v.title),s));
   }));
+  const l=store._later||[];$('later').hidden=!l.length;
+  $('links').replaceChildren(...l.map(u=>el('div',{},el('a',{href:u,target:'_blank',rel:'noopener noreferrer'},u),
+    el('button',{onclick:()=>{store._later=l.filter(x=>x!==u);save();list()}},'消す'))));
 }
+
+/* 動画 */
+let last=0;
+function time(){try{if([1,2,3].includes(player.getPlayerState()))last=player.getCurrentTime()}catch{}return last}
 function stop(){try{player&&player.destroy()}catch{}player=null;$('stage').replaceChildren()}
-function play(v){
-  stop();
-  const q=new URLSearchParams({playsinline:1,rel:0,enablejsapi:1,origin:location.origin});
+function play(v,start=0,auto=false){
+  stop();last=start;
+  const q=new URLSearchParams({playsinline:1,rel:0,enablejsapi:1,origin:location.origin,start:Math.floor(start),autoplay:auto?1:0});
   const f=el('iframe',{id:'yt',title:v.title,allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin'});
   // 新しい画面を開く許可だけを渡さない：動画の中からYouTube本体へ移らないため
   f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
   f.src=`https://www.youtube-nocookie.com/embed/${v.id}?${q}`;
   $('stage').append(f);
-  const hook=()=>{if($('yt')===f)player=new YT.Player(f,{events:{onStateChange:e=>{if(now!==v)return;const id=e.target.getVideoData?.().video_id;if(id&&id!==v.id)play(v);else if(e.data===0)ended(v)}}})};
+  const hook=()=>{if($('yt')===f)player=new YT.Player(f,{events:{onStateChange:e=>{
+    if(now!==v)return;const id=e.target.getVideoData?.().video_id;
+    if(id&&id!==v.id)play(v,last);else if(e.data===0)ended(v)}}})};
   window.YT&&YT.Player?hook():window.onYouTubeIframeAPIReady=hook;
 }
 // 見終わったら関連動画の代わりに問いへ進む
-function ended(v){stop();$('stage').append(el('div',{className:'end'},el('p',{},'どこで手が止まった？'),el('button',{className:'line',onclick:()=>play(v)},'もう一度見る')))}
-const fields=[...document.querySelectorAll('textarea')];
-const ready=()=>{$('copy').disabled=!fields.some(f=>f.value.trim())};
+function ended(v){stop();$('stage').append(el('div',{className:'end'},el('p',{},'見終わりました'),el('button',{className:'line',onclick:()=>play(v,0,true)},'もう一度見る')));tab('three')}
+function jump(t){try{if(player&&$('yt')){player.seekTo(t,true);player.playVideo();last=t;return}}catch{}play(now,t,true)}
+
+/* メモ：書き始めた瞬間の時刻を取る。動画は止めない */
+let held=null;
+setInterval(()=>{if(now&&held===null)$('at').textContent=clock(time())},500);
+$('memo').onfocus=()=>{if(held===null){held=time();$('at').textContent=clock(held)}};
+$('memo').onblur=()=>{setTimeout(()=>{if(!$('memo').value.trim()&&document.activeElement!==$('memo'))held=null},200)};
+$('memo').oninput=()=>{$('keep').textContent=$('memo').value.trim()?'残す':'印だけ'};
+$('keep').onpointerdown=e=>e.preventDefault();
+$('pen').onsubmit=e=>{
+  e.preventDefault();if(!now)return;
+  const r=rec(now.id);(r.m??=[]).push({t:Math.floor(held??time()),x:$('memo').value.trim()});r.m.sort((a,b)=>a.t-b.t);
+  save();$('memo').value='';$('keep').textContent='印だけ';held=null;$('memo').blur();memos();tab('memos');
+};
+function memos(){
+  const r=store[now.id]||{},m=r.m||[],id=now.id;
+  $('memos').replaceChildren(...(m.length?m.map(o=>{
+    const x=el('textarea',{rows:1,value:o.x,placeholder:'あとから書く',ariaLabel:`${clock(o.t)}のメモ`});
+    x.oninput=()=>{o.x=x.value;save();picks()};
+    return el('div',{className:'memo'},el('button',{className:'t',onclick:()=>jump(o.t),ariaLabel:`${clock(o.t)}から見る`},clock(o.t)),x,
+      el('button',{className:'x',onclick:()=>{r.m=m.filter(y=>y!==o);save();memos();say('メモを消しました',()=>{r.m.push(o);r.m.sort((a,b)=>a.t-b.t);save();if(now?.id===id)memos();say()})}},'消す'));
+  }):[el('p',{className:'empty'},'書き始めた瞬間の時刻が付きます。動画は止まりません')]));
+  picks();ready();
+}
+function picks(){
+  const m=((store[now.id]||{}).m||[]);
+  $('pickhint').textContent=m.length?'メモから1つ選ぶか、書く':'場面を1つだけ';
+  $('picks').replaceChildren(...m.map(o=>el('button',{type:'button',onclick:()=>{fields[0].value=`${clock(o.t)} ${o.x}`.trim();fields[0].oninput()}},`${clock(o.t)} ${o.x}`.trim())));
+}
+
+/* 概要欄：時刻は動画の中で移る。リンクは開き方を選ぶ */
+function desc(v){
+  const out=[];let i=0;const t=v.desc||'概要欄は空です',re=/https?:\/\/[^\s<>"'）」】]+|(?<![\d:])(?:\d{1,2}:)?\d{1,2}:\d{2}(?![\d:])/g;
+  for(const x of t.matchAll(re)){
+    out.push(t.slice(i,x.index));i=x.index+x[0].length;
+    out.push(el('button',{onclick:()=>x[0].startsWith('http')?ask(x[0]):jump(x[0].split(':').reduce((a,b)=>a*60+ +b,0))},x[0]));
+  }
+  $('desc').replaceChildren(...out,t.slice(i));
+}
+let url='';
+function ask(u){url=u;$('askurl').textContent=u;$('ask').hidden=false;$('asklater').focus()}
+$('asklater').onclick=()=>{const l=store._later??=[];if(!l.includes(url))l.push(url);save();$('ask').hidden=true;say('一覧の「あとで開く」に入れました')};
+$('asknow').onclick=()=>{$('ask').hidden=true;window.open(url,'_blank','noopener')};
+$('askno').onclick=()=>{$('ask').hidden=true};
+
+function tab(n){document.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===n;b.setAttribute('aria-selected',on);$(b.dataset.tab).hidden=!on})}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+
+const fields=[...document.querySelectorAll('#three textarea')];
+const ready=()=>{$('copy').disabled=!fields.some(f=>f.value.trim())&&!((store[now?.id]||{}).m||[]).length};
 function route(){
   const v=videos.find(x=>x.id===location.hash.slice(1));
-  stop();now=v||null;$('list').hidden=!!v;$('view').hidden=!v;scrollTo(0,0);
+  stop();now=v||null;held=null;$('memo').value='';$('keep').textContent='印だけ';$('ask').hidden=true;
+  $('list').hidden=!!v;$('view').hidden=!v;scrollTo(0,0);
   if(!v)return list();
   $('title').textContent=v.title;$('by').textContent=`${v.by}　${v.len}`;
   fields.forEach(f=>f.value=(store[v.id]||{})[f.dataset.k]||'');
-  $('note').textContent='答えはこのスマホの中だけに残ります';ready();play(v);
+  memos();desc(v);tab('memos');say();play(v);
 }
-fields.forEach(f=>f.oninput=()=>{if(!now)return;(store[now.id]??={})[f.dataset.k]=f.value;save();ready()});
+fields.forEach(f=>f.oninput=()=>{if(!now)return;rec(now.id)[f.dataset.k]=f.value;save();ready()});
 $('back').onclick=()=>{location.hash=''};
 $('copy').onclick=async()=>{
-  const r=store[now.id]||{},t=`見た動画：${now.title}\n手が止まった所：${r.a||'（空）'}\n起きていたこと：${r.b||'（空）'}\n自分なら：${r.c||'（空）'}\n\n1つだけ聞き返して、そのあと感想文にまとめて`;
-  try{await navigator.clipboard.writeText(t);$('note').textContent='コピーしました。Claudeの会話に貼ると、1つ聞き返します'}
-  catch{$('note').textContent='コピーできませんでした。もう一度押してください'}
+  const r=store[now.id]||{},m=(r.m||[]).map(o=>`${clock(o.t)} ${o.x||'（印だけ）'}`).join('\n')||'（なし）';
+  const t=`見た動画：${now.title}（${now.by}）\nhttps://youtu.be/${now.id}\n\nメモ\n${m}\n\n話す場面：${r.a||'（空）'}\n何を見てそう思った：${r.b||'（空）'}\n自分なら：${r.c||'（空）'}\n\nメモの時刻の前後で何が起きていたかを動画の字幕で確かめて、1つだけ聞き返して。そのあと感想文にまとめて`;
+  try{await navigator.clipboard.writeText(t);say('コピーしました。Claudeの会話に貼ってください')}
+  catch{say('コピーできませんでした。もう一度押してください')}
 };
 addEventListener('hashchange',route);
 document.head.append(el('script',{src:'https://www.youtube.com/iframe_api'}));
